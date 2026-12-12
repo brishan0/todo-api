@@ -1,0 +1,39 @@
+@baseUrl = http://localhost:3000/api/tasks
+@id = REPLACE_WITH_TASK_ID
+
+### Create Task (201)
+POST {{baseUrl}}
+Content-Type: application/json
+
+{
+  "title": "Finish REST API Assignment",
+  "description": "Test all CRUD endpoints"
+}
+
+### Create Task Missing Title (400)
+POST {{baseUrl}}
+Content-Type: application/json
+
+{
+  "description": "Missing title"
+}
+
+### Get All Tasks (200)
+GET {{baseUrl}}
+
+### Filter Completed Tasks (200)
+GET {{baseUrl}}?completed=true
+
+### Get Single Task (200)
+GET {{baseUrl}}/{{id}}
+
+### Update Task (200)
+PATCH {{baseUrl}}/{{id}}
+Content-Type: application/json
+
+{
+  "isCompleted": true
+}
+
+### Delete Task (200)
+DELETE {{baseUrl}}/{{id}}
