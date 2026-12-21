@@ -22,7 +22,14 @@ export default function Tasks() {
     setLoading(true);
     try {
       const { data } = await api.get("/tasks");
-      setTasks(data);
+      const list = Array.isArray(data)
+        ? data
+        : Array.isArray(data?.tasks)
+        ? data.tasks
+        : Array.isArray(data?.data)
+        ? data.data
+        : [];
+      setTasks(list);
     } catch (err) {
       setError(err.response?.data?.message || "Failed to load tasks.");
     } finally {
@@ -44,7 +51,8 @@ export default function Tasks() {
         description: description.trim(),
         dueDate: dueDate || undefined,
       });
-      setTasks([data, ...tasks]);
+      const newTask = data?.task || data?.data || data;
+      setTasks((prev) => [newTask, ...(Array.isArray(prev) ? prev : [])]);
       setTitle("");
       setDescription("");
       setDueDate("");
@@ -59,7 +67,12 @@ export default function Tasks() {
       const { data } = await api.patch(`/tasks/${task._id}`, {
         isCompleted: !task.isCompleted,
       });
-      setTasks(tasks.map((t) => (t._id === task._id ? data : t)));
+      const updated = data?.task || data?.data || data;
+      setTasks((prev) =>
+        (Array.isArray(prev) ? prev : []).map((t) =>
+          t._id === task._id ? updated : t
+        )
+      );
     } catch (err) {
       setError(err.response?.data?.message || "Failed to update task.");
     }
@@ -91,7 +104,12 @@ export default function Tasks() {
         description: editDescription.trim(),
         dueDate: editDueDate || null,
       });
-      setTasks(tasks.map((t) => (t._id === taskId ? data : t)));
+      const updated = data?.task || data?.data || data;
+      setTasks((prev) =>
+        (Array.isArray(prev) ? prev : []).map((t) =>
+          t._id === taskId ? updated : t
+        )
+      );
       cancelEdit();
     } catch (err) {
       setError(err.response?.data?.message || "Failed to save changes.");
@@ -102,7 +120,9 @@ export default function Tasks() {
     setError("");
     try {
       await api.delete(`/tasks/${taskId}`);
-      setTasks(tasks.filter((t) => t._id !== taskId));
+      setTasks((prev) =>
+        (Array.isArray(prev) ? prev : []).filter((t) => t._id !== taskId)
+      );
     } catch (err) {
       setError(err.response?.data?.message || "Failed to delete task.");
     }
@@ -113,6 +133,8 @@ export default function Tasks() {
     localStorage.removeItem("userName");
     navigate("/login");
   };
+
+  const safeTasks = Array.isArray(tasks) ? tasks : [];
 
   return (
     <div style={styles.page}>
@@ -166,11 +188,11 @@ export default function Tasks() {
               </div>
             ))}
           </div>
-        ) : tasks.length === 0 ? (
+        ) : safeTasks.length === 0 ? (
           <p style={styles.empty}>No tasks yet. Add one above!</p>
         ) : (
           <div style={styles.list}>
-            {tasks.map((task) => (
+            {safeTasks.map((task) => (
               <div key={task._id} style={styles.item}>
                 {editingId === task._id ? (
                   <div style={styles.editForm}>
