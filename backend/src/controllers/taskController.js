@@ -6,12 +6,13 @@ const pickAllowedFields = (body) => {
   if (body.title !== undefined) allowed.title = body.title;
   if (body.description !== undefined) allowed.description = body.description;
   if (body.isCompleted !== undefined) allowed.isCompleted = body.isCompleted;
+  if (body.dueDate !== undefined) allowed.dueDate = body.dueDate;
   return allowed;
 };
 
 exports.createTask = async (req, res, next) => {
   try {
-    const task = await Task.create(pickAllowedFields(req.body));
+    const task = await Task.create({ ...pickAllowedFields(req.body), user: req.user.id });
     res.status(201).json({ success: true, data: task });
   } catch (err) {
     next(err);
@@ -20,7 +21,7 @@ exports.createTask = async (req, res, next) => {
 
 exports.getAllTasks = async (req, res, next) => {
   try {
-    const filter = {};
+    const filter = { user: req.user.id };
     if (req.query.completed !== undefined) {
       if (req.query.completed !== "true" && req.query.completed !== "false") {
         return res.status(400).json({ success: false, message: "completed query must be true or false" });
@@ -39,7 +40,7 @@ exports.getTaskById = async (req, res, next) => {
     if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
       return res.status(400).json({ success: false, message: "Invalid task ID format" });
     }
-    const task = await Task.findById(req.params.id);
+    const task = await Task.findOne({ _id: req.params.id, user: req.user.id });
     if (!task) {
       return res.status(404).json({ success: false, message: "Task not found" });
     }
@@ -55,10 +56,11 @@ exports.updateTask = async (req, res, next) => {
       return res.status(400).json({ success: false, message: "Invalid task ID format" });
     }
     const updates = pickAllowedFields(req.body);
-    const task = await Task.findByIdAndUpdate(req.params.id, updates, {
-      new: true,
-      runValidators: true
-    });
+    const task = await Task.findOneAndUpdate(
+      { _id: req.params.id, user: req.user.id },
+      updates,
+      { new: true, runValidators: true }
+    );
     if (!task) {
       return res.status(404).json({ success: false, message: "Task not found" });
     }
@@ -73,7 +75,7 @@ exports.deleteTask = async (req, res, next) => {
     if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
       return res.status(400).json({ success: false, message: "Invalid task ID format" });
     }
-    const task = await Task.findByIdAndDelete(req.params.id);
+    const task = await Task.findOneAndDelete({ _id: req.params.id, user: req.user.id });
     if (!task) {
       return res.status(404).json({ success: false, message: "Task not found" });
     }
